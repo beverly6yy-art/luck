@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔮 明日食运占卜</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --gold: #d4a84b;
+  --gold-light: #f0d68a;
+  --gold-dark: #a07828;
+  --bg-dark: #0f0805;
+  --bg-card: #1a0e08;
+  --red: #c0392b;
+  --red-dark: #8b1a1a;
+  --cream: #f5e6d3;
+  --text-muted: #8a7a6a;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% 30%, #2a1508 0%, #0f0805 70%);
+  font-family: 'ZCOOL XiaoWei', 'Noto Serif SC', 'SimSun', serif;
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── Background floating emojis ── */
+.floating-emoji {
+  position: fixed;
+  pointer-events: none;
+  font-size: 1.6rem;
+  opacity: 0;
+  animation: floatUp linear infinite;
+  z-index: 0;
+}
+@keyframes floatUp {
+  0%   { transform: translateY(100vh) rotate(0deg) scale(0.8); opacity: 0; }
+  8%   { opacity: 0.12; }
+  85%  { opacity: 0.10; }
+  100% { transform: translateY(-10vh) rotate(360deg) scale(1.2); opacity: 0; }
+}
+
+/* ── Vignette overlay ── */
+.vignette {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.7) 100%);
+  pointer-events: none; z-index: 1;
+}
+
+/* ── Main container ── */
+.container {
+  position: relative; z-index: 2;
+  width: 100%; max-width: 520px; padding: 20px;
+}
+
+/* ── Decorative frame ── */
+.frame {
+  background: linear-gradient(135deg, rgba(30,16,10,0.95), rgba(20,10,6,0.95));
+  border: 1px solid var(--gold-dark);
+  border-radius: 24px;
+  padding: 40px 30px 32px;
+  box-shadow:
+    0 0 30px rgba(212,168,75,0.08),
+    inset 0 0 60px rgba(0,0,0,0.5);
+  position: relative;
+  overflow: hidden;
+}
+.frame::before {
+  content: '';
+  position: absolute; inset: 4px;
+  border: 1px solid rgba(212,168,75,0.15);
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+/* Corner decorations */
+.corner { position: absolute; width: 30px; height: 30px; }
+.corner::before, .corner::after {
+  content: ''; position: absolute; background: var(--gold-dark);
+}
+.corner-tl { top: 10px; left: 10px; }
+.corner-tl::before { width: 20px; height: 1px; top: 0; left: 0; }
+.corner-tl::after  { width: 1px; height: 20px; top: 0; left: 0; }
+.corner-tr { top: 10px; right: 10px; }
+.corner-tr::before { width: 20px; height: 1px; top: 0; right: 0; }
+.corner-tr::after  { width: 1px; height: 20px; top: 0; right: 0; }
+.corner-bl { bottom: 10px; left: 10px; }
+.corner-bl::before { width: 20px; height: 1px; bottom: 0; left: 0; }
+.corner-bl::after  { width: 1px; height: 20px; bottom: 0; left: 0; }
+.corner-br { bottom: 10px; right: 10px; }
+.corner-br::before { width: 20px; height: 1px; bottom: 0; right: 0; }
+.corner-br::after  { width: 1px; height: 20px; bottom: 0; right: 0; }
+
+/* ── Header ── */
+.header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.header h1 {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 2.2rem;
+  color: var(--gold-light);
+  text-shadow: 0 0 20px rgba(212,168,75,0.3);
+  letter-spacing: 6px;
+  font-weight: 400;
+}
+.header .subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  letter-spacing: 4px;
+}
+
+/* ── Daily fortune ── */
+.daily-fortune {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 28px;
+  font-size: 0.9rem;
+}
+.daily-fortune span {
+  padding: 4px 14px;
+  border-radius: 20px;
+  letter-spacing: 2px;
+}
+.fortune-yi {
+  background: rgba(212,168,75,0.12);
+  border: 1px solid rgba(212,168,75,0.25);
+  color: var(--gold-light);
+}
+.fortune-ji {
+  background: rgba(192,57,43,0.10);
+  border: 1px solid rgba(192,57,43,0.2);
+  color: #c07a6a;
+}
+
+/* ── Draw button ── */
+.draw-area {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.draw-btn {
+  position: relative;
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: radial-gradient(circle at 40% 35%, #2a1a0e, #140a05);
+  color: var(--gold-light);
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 1.5rem;
+  letter-spacing: 4px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 25px rgba(212,168,75,0.15);
+  overflow: hidden;
+}
+.draw-btn::before {
+  content: '';
+  position: absolute; inset: -4px;
+  border-radius: 50%;
+  border: 1px solid rgba(212,168,75,0.2);
+  animation: pulse-border 2s ease-in-out infinite;
+}
+@keyframes pulse-border {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.08); opacity: 0.2; }
+}
+.draw-btn:hover:not(:disabled) {
+  box-shadow: 0 0 45px rgba(212,168,75,0.3);
+  border-color: var(--gold-light);
+  transform: scale(1.03);
+}
+.draw-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.draw-btn:disabled {
+  opacity: 0.5; cursor: not-allowed;
+  animation: none;
+}
+.draw-btn .btn-sub {
+  display: block;
+  font-family: 'ZCOOL XiaoWei', serif;
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ── Shake animation for button ── */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10% { transform: translateX(-6px) rotate(-3deg); }
+  20% { transform: translateX(6px) rotate(3deg); }
+  30% { transform: translateX(-5px) rotate(-2deg); }
+  40% { transform: translateX(5px) rotate(2deg); }
+  50% { transform: translateX(-3px) rotate(-1deg); }
+  60% { transform: translateX(3px); }
+  70% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
+}
+.draw-btn.shaking {
+  animation: shake 0.5s ease-in-out 3;
+}
+
+/* ── Result area ── */
+.result-area {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+/* Initial state (no result yet) */
+.result-placeholder {
+  text-align: center;
+  color: var(--text-muted);
+}
+.result-placeholder .icon {
+  font-size: 3rem;
+  margin-bottom: 10px;
+  opacity: 0.4;
+}
+.result-placeholder .text {
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+}
+
+/* Card */
+.card {
+  display: none;
+  width: 100%;
+  text-align: center;
+  animation: cardAppear 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  transform-origin: center;
+}
+.card.show { display: block; }
+
+@keyframes cardAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotateY(-90deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.05) rotateY(5deg);
+  }
+  100% {
+    transform: scale(1) rotateY(0deg);
+  }
+}
+
+.card .dish-emoji {
+  font-size: 3.5rem;
+  margin-bottom: 10px;
+  display: block;
+  animation: emojiPop 0.5s 0.3s both;
+}
+@keyframes emojiPop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.card .dish-name {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 1.8rem;
+  color: var(--gold-light);
+  margin-bottom: 2px;
+  letter-spacing: 4px;
+}
+.card .dish-english {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  letter-spacing: 1px;
+}
+
+.card .dish-fortune {
+  display: inline-block;
+  padding: 6px 20px;
+  background: linear-gradient(135deg, rgba(212,168,75,0.12), rgba(212,168,75,0.05));
+  border: 1px solid rgba(212,168,75,0.2);
+  border-radius: 4px;
+  font-size: 0.95rem;
+  color: var(--gold);
+  margin-bottom: 14px;
+  letter-spacing: 2px;
+  position: relative;
+}
+.card .dish-fortune::before { content: '「'; }
+.card .dish-fortune::after  { content: '」'; }
+
+.card .dish-reason {
+  font-size: 0.82rem;
+  color: #b8a898;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  padding: 0 8px;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.card .dish-tags {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.card .dish-tags span {
+  font-size: 0.7rem;
+  padding: 2px 12px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+/* Legendary glow */
+.card.legendary .dish-name {
+  background: linear-gradient(90deg, var(--gold), #fff8dc, var(--gold));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 2s linear infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+.card.legendary .dish-fortune {
+  border-color: var(--gold);
+  box-shadow: 0 0 15px rgba(212,168,75,0.2);
+}
+
+/* ── Slot cycling text ── */
+.slot-text {
+  display: none;
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 1.5rem;
+  color: var(--gold);
+  text-align: center;
+  min-height: 60px;
+  line-height: 60px;
+  letter-spacing: 3px;
+}
+.slot-text.active { display: block; }
+
+/* ── Action buttons ── */
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(212,168,75,0.1);
+}
+.action-btn {
+  padding: 8px 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(212,168,75,0.2);
+  background: rgba(212,168,75,0.05);
+  color: var(--text-muted);
+  font-family: 'ZCOOL XiaoWei', serif;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  letter-spacing: 2px;
+}
+.action-btn:hover {
+  background: rgba(212,168,75,0.12);
+  border-color: rgba(212,168,75,0.35);
+  color: var(--gold-light);
+}
+.action-btn:active { transform: scale(0.95); }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 30px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: rgba(15,8,5,0.95);
+  border: 1px solid var(--gold-dark);
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  color: var(--gold-light);
+  letter-spacing: 2px;
+  z-index: 100;
+  opacity: 0;
+  transition: all 0.4s ease;
+  pointer-events: none;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── Particles canvas ── */
+#particle-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ── Responsive ── */
+@media (max-width: 480px) {
+  .frame { padding: 28px 16px 24px; }
+  .header h1 { font-size: 1.6rem; letter-spacing: 4px; }
+  .draw-btn { width: 100px; height: 100px; font-size: 1.3rem; }
+  .card .dish-emoji { font-size: 2.8rem; }
+  .card .dish-name { font-size: 1.4rem; }
+  .daily-fortune { gap: 10px; font-size: 0.8rem; }
+  .daily-fortune span { padding: 3px 10px; }
+}
+
+/* Glow orbs */
+.glow-orb {
+  position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+  filter: blur(60px); opacity: 0.12;
+}
+.glow-orb-1 { width: 300px; height: 300px; background: var(--gold); top: -100px; right: -80px; }
+.glow-orb-2 { width: 250px; height: 250px; background: var(--red); bottom: -60px; left: -80px; }
+</style>
+</head>
+<body>
+
+<div class="glow-orb glow-orb-1"></div>
+<div class="glow-orb glow-orb-2"></div>
+<div class="vignette"></div>
+<canvas id="particle-canvas"></canvas>
+
+<div class="container">
+  <div class="frame">
+    <div class="corner corner-tl"></div>
+    <div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div>
+    <div class="corner corner-br"></div>
+
+    <div class="header">
+      <h1>🔮 明日食运</h1>
+      <div class="subtitle">✦ 美食探险 · 一签定乾坤 ✦</div>
+    </div>
+
+    <div class="daily-fortune" id="dailyFortune">
+      <span class="fortune-yi"></span>
+      <span class="fortune-ji"></span>
+    </div>
+
+    <div class="draw-area">
+      <button class="draw-btn" id="drawBtn" aria-label="抽签">
+        摇 签
+        <span class="btn-sub">定明日之味</span>
+      </button>
+    </div>
+
+    <div class="result-area" id="resultArea">
+      <div class="result-placeholder" id="placeholder">
+        <div class="icon">🥢</div>
+        <div class="text">轻触签筒 · 天命知味</div>
+      </div>
+      <div class="slot-text" id="slotText">🍜 兰州拉面</div>
+      <div class="card" id="resultCard">
+        <span class="dish-emoji" id="dishEmoji">🍜</span>
+        <div class="dish-name" id="dishName">菜名</div>
+        <div class="dish-english" id="dishEnglish">-</div>
+        <div class="dish-fortune" id="dishFortune">食运签名</div>
+        <div class="dish-reason" id="dishReason">推荐理由</div>
+        <div class="dish-tags" id="dishTags"></div>
+      </div>
+    </div>
+
+    <div class="actions" id="actions" style="display:none;">
+      <button class="action-btn" id="shareBtn">📋 分享食运</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  Dish Data — 58 real dishes from around the world
+// ═══════════════════════════════════════════════
+const dishes = [
+  // ── Chinese classics ──
+  { name:'麻婆豆腐', emoji:'🫘', english:'Mapo Tofu', fortune:'麻辣鮮香，人生百味', reason:'豆腐的嫩滑与花椒的酥麻在舌尖碰撞，像极了生活给予的惊喜与挑战。明天来一碗，让味蕾在火焰中苏醒，平凡日子也过得有滋有味。', tags:['川菜','麻辣','下饭'], rarity:'common' },
+  { name:'东坡肉', emoji:'🥩', english:'Dongpo Pork', fortune:'大器晚成，火候到家', reason:'苏东坡被贬黄州时发明的硬菜，人生低谷也要好好吃饭。文火慢炖出奇迹，肉酥形不散。明天炖一锅，尝一口穿越千年的豁达。', tags:['浙菜','硬菜','慢炖'], rarity:'rare' },
+  { name:'宫保鸡丁', emoji:'🍗', english:'Kung Pao Chicken', fortune:'乾坤颠勺，丁是丁卯是卯', reason:'花生脆、鸡丁嫩、辣椒香，三种口感在盘中交织。这道菜教会我们：真正的高手，能把最简单的食材做出层次感。明天就吃它！', tags:['川菜','下饭','经典'], rarity:'common' },
+  { name:'水煮鱼', emoji:'🐟', english:'Sichuan Boiled Fish', fortune:'鱼跃龙门，红运当头', reason:'滚烫的辣椒油浇在嫩白的鱼片上，滋啦一声香气四溢。吃水煮鱼需要勇气，就像迎接新的一天需要热情。明天来一场酣畅淋漓！', tags:['川菜','麻辣','大菜'], rarity:'common' },
+  { name:'北京烤鸭', emoji:'🦆', english:'Peking Duck', fortune:'金榜题名，皮脆肉香', reason:'焦脆的鸭皮蘸白糖，入口即化；嫩鸭肉卷饼抹甜面酱，一口满足。这不止是一道菜，是 Centuries of culinary mastery。明天值得这份讲究。', tags:['京菜','经典','宴席'], rarity:'rare' },
+  { name:'小笼包', emoji:'🥟', english:'Soup Dumplings', fortune:'皮薄馅靓，內有乾坤', reason:'轻轻提起，微微晃动，咬一个小口先喝汤——这是吃小笼包的仪式感。就像明天，看似平凡的外表下藏着惊喜的汁水。', tags:['沪菜','点心','汤包'], rarity:'common' },
+  { name:'红烧肉', emoji:'🥘', english:'Braised Pork Belly', fortune:'紅紅火火，甜甜蜜蜜', reason:'五花肉在酱油和冰糖的怀抱中慢慢变得酥烂，色泽红亮如琥珀。妈妈的拿手菜，家的味道。明天做一锅，满屋飘香就是幸福。', tags:['家常','硬菜','慢炖'], rarity:'common' },
+  { name:'兰州拉面', emoji:'🍜', english:'Lanzhou Hand-Pulled Noodles', fortune:'一拉一扯，人生百态', reason:'手工拉面在师傅手中千锤百炼，化作一碗汤清味浓的牛肉面。生活的韧性就像这面条——抻得越长，越有嚼劲。明天一碗面，从头暖到脚。', tags:['面食','西北','牛肉'], rarity:'common' },
+  { name:'糖醋里脊', emoji:'🍖', english:'Sweet and Sour Pork', fortune:'酸甜人生，外酥里嫩', reason:'金黄酥脆的外衣裹着嫩滑的里脊，酸甜酱汁在口中绽放。像极了生活——有酸有甜才够味。明天吃这道菜，提醒自己苦尽甘来。', tags:['鲁菜','酸甜','下饭'], rarity:'common' },
+  { name:'白切鸡', emoji:'🐔', english:'White Cut Chicken', fortune:'返璞歸真，原汁原味', reason:'最考验食材本真的做法——清水煮鸡，蘸姜葱。不添加、不掩饰，好食材自己会说话。明天回归简单，品味食物最原始的美好。', tags:['粤菜','清淡','鲜嫩'], rarity:'common' },
+  { name:'叉烧', emoji:'🍖', english:'Char Siu BBQ Pork', fortune:'紅運當頭，甜蜜誘人', reason:'蜜汁在猪肉表面烤出焦糖色的光泽，甜咸交织的经典粤式烧腊。配白饭或捞面都是绝配。明天来一份，生活就像叉烧一样透着光亮。', tags:['粤菜','烧腊','甜咸'], rarity:'common' },
+  { name:'虾饺', emoji:'🦐', english:'Har Gow', fortune:'晶莹剔透，滿載而歸', reason:'半透明的澄皮包裹着粉嫩的虾仁，一口一个鲜。早茶桌上的水晶之选，精致又满足。明天早起，用一笼虾饺开启美好的一天。', tags:['粤菜','点心','茶楼'], rarity:'common' },
+  { name:'担担面', emoji:'🍜', english:'Dan Dan Noodles', fortune:'担起責任，辣出精彩', reason:'芝麻酱的浓香与辣椒油的炽热在面条上相遇，肉末酥香，芽菜脆爽。曾经挑担沿街叫卖的小面，如今已征服世界。明天就吃它！', tags:['川菜','面食','麻辣'], rarity:'common' },
+  { name:'酸菜鱼', emoji:'🐟', english:'Sour Cabbage Fish', fortune:'酸中帶鮮，苦盡甘來', reason:'酸菜的醇厚与鱼片的鲜嫩在汤中交融，酸爽开胃。这道菜告诉我们，有时候需要一点"酸"才能衬托出生活的"鲜"。', tags:['川菜','酸辣','鱼'], rarity:'common' },
+  { name:'回锅肉', emoji:'🥩', english:'Twice Cooked Pork', fortune:'回鍋再造，歷久彌新', reason:'煮过的五花肉回锅爆炒，配蒜苗豆瓣，肉片卷曲成灯盏窝。菜如此，人亦如此——经历二次淬炼的才是精华。', tags:['川菜','经典','下饭'], rarity:'common' },
+  { name:'清蒸鲈鱼', emoji:'🐟', english:'Steamed Sea Bass', fortune:'蒸蒸日上，年年有餘', reason:'最简单的烹饪方式最能体现鱼的鲜甜。葱丝姜片去腥提味，热油淋上瞬间香气升腾。明天吃鱼，讨个"年年有余"的好彩头。', tags:['粤菜','清淡','蒸菜'], rarity:'common' },
+  { name:'蛋炒饭', emoji:'🍚', english:'Egg Fried Rice', fortune:'金包銀，平凡見真章', reason:'最朴素的食材考验最深的功夫——每粒米都要裹上蛋液，粒粒分明。蛋炒饭的哲学：把平凡的事做到极致就是不凡。', tags:['家常','快手','主食'], rarity:'common' },
+  { name:'锅包肉', emoji:'🥩', english:'Guobao Pork', fortune:'外酥裏嫩，聲色俱全', reason:'东北硬菜的招牌。猪里脊裹糊油炸至金黄酥脆，糖醋汁一浇滋滋作响。一口咬下，酥脆的外壳和软嫩的肉在口中完美合奏。', tags:['东北菜','酸甜','酥脆'], rarity:'common' },
+  { name:'佛跳墙', emoji:'🏺', english:'Buddha Jumps Over the Wall', fortune:'壇啟葷香，佛亦跳墻', reason:'鲍鱼海参花胶等多种珍馐在坛中文火慢炖，开坛时香气扑面，连佛都想跳墙来尝。人生总要有一次"费尽心思"的犒劳，明天就是时候！', tags:['闽菜','宴席','奢华'], rarity:'legendary' },
+  { name:'葱油拌面', emoji:'🍝', english:'Scallion Oil Noodles', fortune:'簡簡單單，才是真味', reason:'热油浇在葱花上滋啦作响，酱油和面条在碗中拌匀，香气扑鼻。最简单的食材做出最美味的拌面——生活不需要每天都复杂。', tags:['沪菜','面食','快手'], rarity:'common' },
+  { name:'麻辣烫', emoji:'🍲', english:'Spicy Hot Pot', fortune:'百味交融，一鍋天下', reason:'想吃的都往锅里放，荤素自选，丰俭由人。麻辣烫的人生哲学：选择很多，但最终都会在生活的汤汁中找到自己的位置。', tags:['川菜','麻辣','自由搭配'], rarity:'common' },
+  { name:'螺蛳粉', emoji:'🍜', english:'Snail Rice Noodles', fortune:'臭名遠揚，真香警告', reason:'闻着臭吃着香，酸笋的独特气息是它的名片。一旦爱上就欲罢不能。就像某些人和事，初见不以为然，再见已是心头好。', tags:['广西','面食','酸辣'], rarity:'common' },
+  { name:'胡辣汤', emoji:'🥣', english:'Spicy Hot Soup', fortune:'清晨一碗，元氣滿滿', reason:'胡椒的辛辣唤醒沉睡的味蕾，牛肉、粉条、面筋在浓稠的汤中相遇。冬天清晨喝一碗，从胃暖到心。明天早餐就它了！', tags:['河南','早餐','暖胃'], rarity:'common' },
+  { name:'干锅牛蛙', emoji:'🐸', english:'Dry Pot Frog', fortune:'麻辣鮮嫩，一鍋上頭', reason:'牛蛙肉质嫩滑如豆腐，在干锅的炙烤中吸收辣椒和花椒的精髓。越吃越辣，越辣越想吃。明天就让舌尖经历一场痛并快乐的旅程。', tags:['川菜','干锅','麻辣'], rarity:'common' },
+  { name:'黄焖鸡', emoji:'🍗', english:'Braised Chicken', fortune:'黃燜入味，醇厚暖心', reason:'鸡肉在砂锅中焖煮至骨肉分离，酱香浓郁，汤汁拌饭是点睛之笔。一道让所有人都无法抗拒的国民家常菜。明天就做给重要的人吃吧。', tags:['鲁菜','下饭','砂锅'], rarity:'common' },
+  { name:'砂锅粥', emoji:'🥣', english:'Clay Pot Congee', fortune:'慢火細熬，水到渠成', reason:'米粒在砂锅中慢慢开花，与虾蟹瑶柱的鲜味融为一体。需要耐心，但等待是值得的。明早花时间熬一锅粥，日子就该慢慢过。', tags:['粤菜','粥','暖胃'], rarity:'common' },
+  { name:'烤全羊', emoji:'🐑', english:'Roasted Whole Lamb', fortune:'大氣磅礴，眾樂樂', reason:'整只羊在炭火上慢慢旋转，外皮金黄酥脆，内里鲜嫩多汁。这道菜不适合独食——呼朋引伴才是正确打开方式。明日组个局？', tags:['西北','烧烤','宴席'], rarity:'legendary' },
+
+  // ── Japanese ──
+  { name:'日式拉面', emoji:'🍜', english:'Tonkotsu Ramen', fortune:'濃湯蘊乾坤，一口入魂', reason:'猪骨熬煮十几个小时化作乳白色的浓汤，配上叉烧和溏心蛋。深夜一碗拉面，是对辛劳一天的最好慰藉。明天让浓汤暖到心里。', tags:['日料','面食','浓汤'], rarity:'common' },
+  { name:'寿司拼盘', emoji:'🍣', english:'Sushi Platter', fortune:'新鮮至上，五味調和', reason:'醋饭的温度与鱼生的鲜甜在口中交融，wasabi的微辣点睛。每一贯都是厨师与食材的对话。明天用一碟寿司，感受日式料理的禅意。', tags:['日料','生食','精致'], rarity:'rare' },
+  { name:'天妇罗', emoji:'🍤', english:'Tempura', fortune:'金衣輕裹，酥脆動人', reason:'薄如蝉翼的面衣包裹着鲜虾和时蔬，在油锅中绽放成艺术品。蘸上天汁入口，咔嚓一声——那是幸福的声响。明天炸一碟，酥脆过一天。', tags:['日料','油炸','海鲜'], rarity:'common' },
+  { name:'咖喱饭', emoji:'🍛', english:'Japanese Curry Rice', fortune:'濃郁醇厚，溫暖療癒', reason:'洋葱胡萝卜土豆在咖喱中炖至软烂，浇在热米饭上。日本国民级的comfort food，没有之一。明天心情不好？一碗咖喱饭就好。', tags:['日料','咖喱','治愈'], rarity:'common' },
+  { name:'鳗鱼饭', emoji:'🍱', english:'Unagi Don', fortune:'蒲燒鰻魚，元氣滿滿', reason:'蒲烧鳗鱼在炭火上烤得油亮，酱汁渗入每一丝鱼肉。日本人在盛夏吃鳗鱼补充精力。明天来一份，为接下来的日子充满电。', tags:['日料','鳗鱼','烤制'], rarity:'rare' },
+  { name:'大阪烧', emoji:'🥞', english:'Okonomiyaki', fortune:'隨心所欲，百味自由', reason:'面糊、卷心菜、肉片、海鲜——想加什么加什么，铁板上滋滋作响。自由奔放的大阪灵魂美食。明天随心所欲一回吧。', tags:['日料','铁板','随意'], rarity:'common' },
+
+  // ── Italian ──
+  { name:'肉酱意面', emoji:'🍝', english:'Spaghetti Bolognese', fortune:'慢工出細活，經典永流傳', reason:'牛肉碎在番茄酱中慢炖两小时，与al dente的意面缠绵。博洛尼亚人用几个世纪打磨这道菜。明天耐心炖一锅酱，时间会给你答案。', tags:['意餐','面食','经典'], rarity:'common' },
+  { name:'玛格丽特披萨', emoji:'🍕', english:'Margherita Pizza', fortune:'三色分明，簡單極致', reason:'番茄的红、马苏里拉的白、罗勒的绿——意大利国旗的颜色。面粉、番茄、芝士的组合，创造出了世界上最治愈的食物之一。明天对自己好一点。', tags:['意餐','披萨','经典'], rarity:'common' },
+  { name:'海鲜烩饭', emoji:'🥘', english:'Seafood Risotto', fortune:'海陸交匯，米香四溢', reason:'虾、青口、鱿鱼在risotto中与帕玛森芝士相遇，每一粒米都吸饱了海鲜的汤汁。耐心搅拌20分钟，才能得到creamy的完美口感。明天试试手艺。', tags:['意餐','烩饭','海鲜'], rarity:'rare' },
+  { name:'卡邦尼意面', emoji:'🍝', english:'Carbonara', fortune:'經典無需奶油，雞蛋足矣', reason:'意面、培根、鸡蛋、佩科里诺芝士、黑胡椒——仅此而已。真正的意大利传统做法不加奶油。最简单的食材做最美味的菜，前提是按规矩来。', tags:['意餐','面食','经典'], rarity:'common' },
+  { name:'提拉米苏', emoji:'🍰', english:'Tiramisu', fortune:'帶我走——苦中帶甜的承諾', reason:'手指饼干浸入浓缩咖啡，与轻盈的马斯卡彭奶油层层叠加。Tiramisu在意大利语里是"带我走"的意思。明天做完正餐再做一个吧。', tags:['意餐','甜点','经典'], rarity:'common' },
+  { name:'千层面', emoji:'🍝', english:'Lasagna', fortune:'層層疊疊，厚積薄發', reason:'肉酱、白酱、面皮、芝士——层层叠叠烤至金黄冒泡。每一刀切下都能看到丰富的层次。人生也需要这样的厚度，每一层都算数。', tags:['意餐','烤制','芝士'], rarity:'common' },
+
+  // ── Western ──
+  { name:'牛排', emoji:'🥩', english:'Ribeye Steak', fortune:'火候見真章，外焦裏嫩', reason:'平底锅烧到冒烟，牛排下锅的那一声滋啦——世界上最悦耳的声音。表面焦香酥脆，内心粉嫩多汁。明天煎一块好牛排，犒劳辛苦的自己。', tags:['西餐','牛排','煎制'], rarity:'rare' },
+  { name:'奶油蘑菇汤', emoji:'🥣', english:'Cream of Mushroom', fortune:'絲滑醇厚，暖胃暖心', reason:'多种蘑菇炒香后与奶油一起打成顺滑的浓汤，配一片烤脆的酸面包。在西餐里，汤是开场白。明天让一碗好汤开启美好的用餐时光。', tags:['西餐','汤','奶油'], rarity:'common' },
+  { name:'法式洋葱汤', emoji:'🥣', english:'French Onion Soup', fortune:'焦糖化的是洋蔥，升華的是靈魂', reason:'洋葱在黄油中慢慢焦糖化需要45分钟，加入牛肉汤后上面浮着烤过的Gruyère芝士。一勺下去拉出长长的丝。法国人的治愈系，明天就靠它了。', tags:['法餐','汤','芝士'], rarity:'common' },
+  { name:'班尼迪克蛋', emoji:'🥚', english:'Eggs Benedict', fortune:'一刀流心，完美早晨', reason:'英式松饼托着火腿和水波溏心蛋，淋上荷兰酱。切开瞬间蛋黄缓缓流下——这是brunch界的神作。明早花点时间，享受一顿像样的早餐。', tags:['西餐','早餐','早午餐'], rarity:'rare' },
+  { name:'烤鸡', emoji:'🍗', english:'Roast Chicken', fortune:'金黃誘人，家的味道', reason:'整鸡在烤箱中变得金黄，皮脆肉嫩，汁水充盈。配烤土豆和蔬菜，就是一顿完美的周日roast dinner。没有什么比烤鸡更能代表家的味道了。', tags:['西餐','烤制','家常'], rarity:'common' },
+  { name:'凯撒沙拉', emoji:'🥗', english:'Caesar Salad', fortune:'簡單健康，也可以很精彩', reason:'罗马生菜、帕玛森芝士、croutons、凯撒酱——看似简单却让人上瘾。厨师桌边现做的仪式感无可替代。明天轻食主义上线，唤醒清爽的自己。', tags:['西餐','沙拉','健康'], rarity:'common' },
+
+  // ── Southeast Asian ──
+  { name:'冬阴功', emoji:'🍲', english:'Tom Yum Goong', fortune:'酸辣交響，味蕾狂歡', reason:'南姜、柠檬叶、辣椒、鱼露在虾汤中碰撞出酸辣鲜香的交响乐。泰国国汤的魅力无法抗拒。明天让这碗汤唤醒你沉睡的味觉。', tags:['泰餐','汤','酸辣'], rarity:'common' },
+  { name:'泰式绿咖喱', emoji:'🍛', english:'Green Curry', fortune:'綠咖喱的魔法，椰香中的小清新', reason:'青咖喱酱在椰奶中煮出清新的辣味，鸡肉和茄子的搭配天衣无缝。和热米饭是天作之合。明天来一份，感受东南亚的热情。', tags:['泰餐','咖喱','椰奶'], rarity:'common' },
+  { name:'越南河粉', emoji:'🍜', english:'Pho', fortune:'清澈見底，溫潤如玉', reason:'牛骨汤清澈见底却浓缩了香料的精华，河粉滑嫩，牛肉薄片在热汤中瞬间烫熟。挤上青柠汁，一口汤下去——灵魂被治愈了。', tags:['越餐','面食','清汤'], rarity:'common' },
+  { name:'叻沙', emoji:'🍜', english:'Laksa', fortune:'椰香濃郁，南洋風情', reason:'浓郁的椰奶咖喱汤底配粗米粉，虾和鱼饼的鲜甜在辣汤中达到平衡。新加坡和马来西亚的娘惹美食精髓。明天来一碗，舌尖去南洋旅行。', tags:['南洋','面食','椰奶'], rarity:'common' },
+  { name:'海南鸡饭', emoji:'🍚', english:'Hainanese Chicken Rice', fortune:'雞油飯香，天下無雙', reason:'白切鸡的嫩滑搭配用鸡油和香兰叶煮的米饭，蘸姜葱酱或辣椒酱——看似清淡实则滋味无穷。新加坡国菜之一。明天体会什么叫"黯然销魂饭"。', tags:['南洋','鸡饭','经典'], rarity:'common' },
+  { name:'芒果糯米饭', emoji:'🥭', english:'Mango Sticky Rice', fortune:'甜甜蜜蜜，軟糯心間', reason:'椰浆蒸制的糯米配上熟透的芒果，淋上椰浆撒上芝麻。泰式甜品的王牌，简单却让人幸福到想转圈。明天吃完正餐再来一份，完美收尾。', tags:['泰餐','甜品','芒果'], rarity:'common' },
+
+  // ── Korean ──
+  { name:'韩式烤肉', emoji:'🥩', english:'Korean BBQ', fortune:'炭火之上，人間煙火', reason:'五花肉在烤盘上滋滋作响，包上生菜加蒜片辣酱一口闷。韩剧里最让人流口水的场景。明天叫上朋友一起，边烤边聊才是正确吃法。', tags:['韩餐','烤肉','聚餐'], rarity:'common' },
+  { name:'石锅拌饭', emoji:'🍚', english:'Bibimbap', fortune:'五彩斑斕，攪拌出精彩', reason:'各种蔬菜丝铺在米饭上，中间一颗温泉蛋，拌入辣酱搅拌均匀。锅底还有香脆的锅巴。明天把日子拌出五彩斑斓的模样。', tags:['韩餐','拌饭','经典'], rarity:'common' },
+  { name:'泡菜豆腐锅', emoji:'🥘', english:'Kimchi Jjigae', fortune:'泡菜越老，湯味越醇', reason:'熟成泡菜与嫩豆腐在锅中翻滚，五花肉的油脂让汤更浓郁。韩国人的灵魂comfort food。微凉的天气里吃上一锅，全身都暖透了。', tags:['韩餐','锅','辣'], rarity:'common' },
+  { name:'韩式炸酱面', emoji:'🍜', english:'Jajangmyeon', fortune:'黑醬濃郁，吃出福氣', reason:'春酱（黑豆酱）炒猪肉和洋葱，浇在手工面上拌着吃。韩国人搬家日必点的外卖。黑色的酱汁看起来不怎么样，但味道会征服你。', tags:['韩餐','面食','外卖'], rarity:'common' },
+
+  // ── More variety ──
+  { name:'印度咖喱角', emoji:'🥟', english:'Samosa', fortune:'金黃酥脆，內有乾坤', reason:'三角形的酥皮里包裹着咖喱土豆泥和青豆，油炸至金黄。蘸薄荷酱或甜酸酱，下午茶的完美选择。明天下午饿了来两个，满血复活。', tags:['印餐','点心','油炸'], rarity:'common' },
+  { name:'土耳其烤肉卷', emoji:'🌯', english:'Doner Kebab', fortune:'旋轉烤肉，層層美味', reason:'烤肉在旋转架上层层堆叠，削下来夹入饼中配蔬菜和酱汁。深夜街头最诱人的存在。明天不做饭，去街角买个烤肉卷也是生活。', tags:['土耳其','街头','烤肉'], rarity:'common' },
+  { name:'法式可颂', emoji:'🥐', english:'Croissant', fortune:'千層酥脆，一口巴黎', reason:'黄油在面团中折叠出27层，烤出来后金黄酥脆。配一杯咖啡，就是法式早晨的精髓。明天早起去面包店买新鲜出炉的可颂吧。', tags:['法餐','面包','早餐'], rarity:'common' },
+  { name:'墨西哥塔可', emoji:'🌮', english:'Tacos', fortune:'一手掌握，百變可能', reason:'玉米饼卷着烤肉、洋葱、香菜，挤上青柠汁和辣酱。墨西哥的街头之王，每一口都是热情的狂欢。明天让味蕾去墨西哥度假。', tags:['墨西哥','街头','卷饼'], rarity:'common' },
+];
+
+// ── Daily fortune ──
+const yiList = [
+  '大口吃肉','无辣不欢','清淡养生','尝鲜探险','怀旧经典','大快朵颐','甜蜜暴击',
+  '面面俱到','喝汤暖身','烧烤一夏','火锅狂欢','素食清心','海鲜盛宴','小酌怡情',
+  '亲自下厨','外卖自由','精致摆盘','碳水快乐','汤圆甜蜜','饺子就酒','干饭','喝粥养胃'
+];
+const jiList = [
+  '节食减肥','随便将就','吃冷饭','暴饮暴食','隔夜菜','生冷刺身','浪费粮食',
+  '赶时间吃饭','边看手机边吃','挑食','空腹喝咖啡','吃太撑','深夜撸串','囫囵吞枣'
+];
+
+function seededRandom(seed) {
+  return function() {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+}
+
+function hashCode(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + ch;
+    hash = hash & hash;
+  }
+  return Math.abs(hash);
+}
+
+function getDailyFortune() {
+  const today = new Date().toISOString().slice(0,10);
+  const seed = hashCode(today);
+  const rng = seededRandom(seed);
+  const yi = yiList[Math.floor(rng() * yiList.length)];
+  const ji = jiList[Math.floor(rng() * jiList.length)];
+  return { yi, ji };
+}
+
+// ── Audio ──
+let audioCtx = null;
+let isAudioReady = false;
+
+function initAudio() {
+  if (audioCtx) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    isAudioReady = true;
+  } catch(e) {
+    isAudioReady = false;
+  }
+}
+
+function playShakeSound() {
+  if (!isAudioReady || !audioCtx) return;
+  try {
+    for (let i = 0; i < 8; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(200 + Math.random() * 300, audioCtx.currentTime + i * 0.08);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.06);
+      osc.start(audioCtx.currentTime + i * 0.08);
+      osc.stop(audioCtx.currentTime + i * 0.08 + 0.06);
+    }
+  } catch(e) { /* audio not critical */ }
+}
+
+function playRevealSound(rarity) {
+  if (!isAudioReady || !audioCtx) return;
+  try {
+    const notes = rarity === 'legendary'
+      ? [523, 659, 784, 1047, 1319, 1568]
+      : rarity === 'rare'
+        ? [523, 659, 784, 1047]
+        : [523, 659, 784];
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      const t = audioCtx.currentTime + i * 0.15;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  } catch(e) { /* audio not critical */ }
+}
+
+// ── Particles ──
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let animFrame = null;
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class Particle {
+  constructor(x, y, color) {
+    this.x = x;
+    this.y = y;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 8 + 3;
+    this.vx = Math.cos(angle) * speed * (Math.random() * 0.8 + 0.2);
+    this.vy = Math.sin(angle) * speed * (Math.random() * 0.8 + 0.2) - 4;
+    this.size = Math.random() * 6 + 3;
+    this.color = color;
+    this.life = 1;
+    this.decay = Math.random() * 0.015 + 0.005;
+    this.rotation = Math.random() * 360;
+    this.rotSpeed = (Math.random() - 0.5) * 10;
+  }
+  update() {
+    this.x += this.vx;
+    this.vy += 0.12;
+    this.y += this.vy;
+    this.life -= this.decay;
+    this.rotation += this.rotSpeed;
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rotation * Math.PI / 180);
+    ctx.globalAlpha = Math.max(0, this.life);
+    ctx.fillStyle = this.color;
+    const s = this.size;
+    ctx.fillRect(-s/2, -s/2, s, s * 0.6);
+    ctx.restore();
+  }
+}
+
+function burstParticles(rarity) {
+  const colors = ['#FFD700','#FFA500','#FF4500','#DC143C','#FFF8DC','#FF8C00','#d4a84b','#f0d68a'];
+  const count = rarity === 'legendary' ? 180 : rarity === 'rare' ? 130 : 80;
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2 - 60;
+
+  for (let i = 0; i < count; i++) {
+    particles.push(new Particle(
+      cx + (Math.random() - 0.5) * 100,
+      cy + (Math.random() - 0.5) * 60,
+      colors[Math.floor(Math.random() * colors.length)]
+    ));
+  }
+
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animateParticles();
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => { p.update(); p.draw(); });
+  if (particles.length > 0) {
+    animFrame = requestAnimationFrame(animateParticles);
+  }
+}
+
+// ── Slot machine cycling ──
+function startCycling(finalDish, onComplete) {
+  const slot = document.getElementById('slotText');
+  const placeholder = document.getElementById('placeholder');
+  const card = document.getElementById('resultCard');
+
+  placeholder.style.display = 'none';
+  card.classList.remove('show');
+  slot.textContent = '';
+  slot.classList.add('active');
+
+  let index = 0;
+  let speed = 60;
+  const startTime = Date.now();
+  const duration = 1800;
+  let timer;
+
+  function cycle() {
+    const randomDish = dishes[Math.floor(Math.random() * dishes.length)];
+    slot.textContent = `${randomDish.emoji} ${randomDish.name}`;
+
+    const elapsed = Date.now() - startTime;
+    if (elapsed < duration) {
+      speed = 60 + (elapsed / duration) * 250;
+      timer = setTimeout(cycle, speed);
+    } else {
+      slot.classList.remove('active');
+      slot.textContent = '';
+      showResult(finalDish);
+      onComplete();
+    }
+  }
+
+  cycle();
+}
+
+// ── Show result ──
+function showResult(dish) {
+  document.getElementById('dishEmoji').textContent = dish.emoji;
+  document.getElementById('dishName').textContent = dish.name;
+  document.getElementById('dishEnglish').textContent = dish.english;
+  document.getElementById('dishFortune').textContent = dish.fortune;
+  document.getElementById('dishReason').textContent = dish.reason;
+
+  const tagsEl = document.getElementById('dishTags');
+  tagsEl.innerHTML = '';
+  dish.tags.forEach(t => {
+    const span = document.createElement('span');
+    span.textContent = t;
+    tagsEl.appendChild(span);
+  });
+
+  const card = document.getElementById('resultCard');
+  card.classList.remove('legendary');
+  if (dish.rarity === 'legendary') card.classList.add('legendary');
+  card.classList.add('show');
+
+  document.getElementById('actions').style.display = 'flex';
+}
+
+// ── Draw logic ──
+let isDrawing = false;
+let currentDish = null;
+
+function getRandomDish() {
+  const weights = dishes.map(d => {
+    if (d.rarity === 'legendary') return 1;
+    if (d.rarity === 'rare') return 3;
+    return 10;
+  });
+  const total = weights.reduce((a,b) => a+b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < dishes.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return dishes[i];
+  }
+  return dishes[0];
+}
+
+function drawLot() {
+  if (isDrawing) return;
+  isDrawing = true;
+
+  initAudio();
+
+  const btn = document.getElementById('drawBtn');
+  btn.disabled = true;
+
+  // Hide previous result
+  document.getElementById('resultCard').classList.remove('show');
+  document.getElementById('actions').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'none';
+
+  // Determine dish (ensure not same as last)
+  let dish;
+  do {
+    dish = getRandomDish();
+  } while (currentDish && dish.name === currentDish.name && dishes.length > 1);
+  currentDish = dish;
+
+  // Phase 1: Shake
+  btn.classList.add('shaking');
+  playShakeSound();
+
+  setTimeout(() => {
+    btn.classList.remove('shaking');
+
+    // Phase 2: Slot cycle
+    startCycling(dish, () => {
+      // Phase 3: Reveal
+      playRevealSound(dish.rarity);
+      burstParticles(dish.rarity);
+
+      setTimeout(() => {
+        btn.disabled = false;
+        isDrawing = false;
+      }, 300);
+    });
+  }, 1500);
+}
+
+// ── Share ──
+function shareResult() {
+  if (!currentDish) return;
+  const d = currentDish;
+  const text = [
+    `🔮 明日食运占卜结果 🥢`,
+    ``,
+    `今日推荐的幸运美食是：`,
+    `${d.emoji}  ${d.name}（${d.english}）`,
+    ``,
+    `📜 食运签名：${d.fortune}`,
+    ``,
+    `💡 推荐理由：${d.reason}`,
+    ``,
+    `🥢 明天就吃这个吧！`,
+    `— 明日食运占卜 🔮`,
+  ].join('\n');
+
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('📋 食运结果已复制到剪贴板！');
+  }).catch(() => {
+    showToast('复制失败，请手动分享');
+  });
+}
+
+// ── Toast ──
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+  const fortune = getDailyFortune();
+  document.querySelector('.fortune-yi').textContent = `宜 · ${fortune.yi}`;
+  document.querySelector('.fortune-ji').textContent = `忌 · ${fortune.ji}`;
+
+  document.getElementById('drawBtn').addEventListener('click', drawLot);
+  document.getElementById('shareBtn').addEventListener('click', shareResult);
+
+  // Floating emojis
+  const bgEmojis = ['🍜','🥩','🍣','🥟','🍕','🥘','🌮','🍛','🦐','🥐','🍲','🍝','🥞','🍤','🥗','🍖','🥟','🍰'];
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement('div');
+    el.className = 'floating-emoji';
+    el.textContent = bgEmojis[i % bgEmojis.length];
+    el.style.left = (Math.random() * 90 + 5) + '%';
+    el.style.fontSize = (1.2 + Math.random() * 1.2) + 'rem';
+    el.style.animationDuration = (18 + Math.random() * 25) + 's';
+    el.style.animationDelay = (Math.random() * 20) + 's';
+    document.body.appendChild(el);
+  }
+});
+</script>
+</body>
+</html>
