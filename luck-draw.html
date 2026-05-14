@@ -94,6 +94,21 @@ body{
 .draw-btn:active{transform:scale(0.96);box-shadow:0 3px 15px rgba(212,106,168,0.3)}
 .draw-btn:disabled{opacity:0.5;cursor:not-allowed;background:linear-gradient(135deg,#B8A8C0,#A890B0)}
 .count-text{margin-top:12px;font-size:14px;color:#A08BB0;font-weight:300;letter-spacing:1px;min-height:20px}
+/* Music button */
+.music-btn{
+  position:fixed;top:16px;right:16px;z-index:50;
+  width:42px;height:42px;border-radius:50%;
+  border:1px solid rgba(180,165,200,0.35);
+  background:rgba(255,255,255,0.72);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  outline:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  box-shadow:0 2px 12px rgba(45,30,60,0.08);
+  transition:box-shadow 0.25s;
+}
+.music-btn:active{transform:scale(0.92)}
+.music-btn.playing{animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* Toast */
 .toast{
   position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(20px);
@@ -264,6 +279,9 @@ body{
 
 <div class="toast" id="toast"></div>
 
+<audio id="bgm" src="bgm.mp3" loop></audio>
+<button class="music-btn" id="musicBtn">🎵</button>
+
 <script>
 const fortunes = [
   { word: '水逆退散', level: '中吉', explain: '星象流转，否极泰来。今日诸事顺遂，宜放平心态，静待花开。' },
@@ -299,7 +317,21 @@ const resultExplanation = document.getElementById('resultExplanation');
 const dateDisplay = document.getElementById('dateDisplay');
 const countText = document.getElementById('countText');
 const toastEl = document.getElementById('toast');
+const bgm = document.getElementById('bgm');
+const musicBtn = document.getElementById('musicBtn');
 let isDrawing = false;
+
+function toggleMusic() {
+  if (bgm.paused) {
+    bgm.play().catch(function(){});
+    musicBtn.classList.add('playing');
+  } else {
+    bgm.pause();
+    musicBtn.classList.remove('playing');
+  }
+}
+
+musicBtn.addEventListener('click', toggleMusic);
 const MAX_DRAWS = 3;
 let todayDraws = 0;
 
