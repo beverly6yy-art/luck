@@ -26,6 +26,7 @@ body{
   position:relative;z-index:2;
 }
 .title{font-size:28px;font-weight:700;color:#5B3E6E;letter-spacing:6px;margin-bottom:6px}
+.date-display{font-size:13px;font-weight:300;color:#B8A5C8;letter-spacing:3px;margin-bottom:4px}
 .subtitle{font-size:15px;font-weight:300;color:#A08BB0;margin-bottom:30px;letter-spacing:3px}
 /* Fortune jar */
 .jar-wrap{
@@ -91,9 +92,23 @@ body{
 }
 .draw-btn:active::after{transform:translateX(100%)}
 .draw-btn:active{transform:scale(0.96);box-shadow:0 3px 15px rgba(212,106,168,0.3)}
-.draw-btn:disabled{opacity:0.6;cursor:not-allowed}
+.draw-btn:disabled{opacity:0.5;cursor:not-allowed;background:linear-gradient(135deg,#B8A8C0,#A890B0)}
+.count-text{margin-top:12px;font-size:14px;color:#A08BB0;font-weight:300;letter-spacing:1px;min-height:20px}
+/* Toast */
+.toast{
+  position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:rgba(45,30,60,0.88);color:#F0E8F8;
+  padding:14px 28px;border-radius:16px;font-size:15px;font-weight:300;
+  letter-spacing:1px;z-index:200;pointer-events:none;
+  opacity:0;transition:all 0.4s ease;white-space:nowrap;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* Footer */
 .footer-text{margin-top:36px;font-size:14px;color:#B8A5C8;font-weight:300;letter-spacing:2px}
+.watermark{pointer-events:none;user-select:none;-webkit-user-select:none;font-size:14px;letter-spacing:2px;line-height:1}
+.watermark-page{color:#B8A5C8;opacity:0.5;margin-top:10px;text-align:center}
+.watermark-overlay{position:absolute;bottom:12px;right:16px;color:rgba(160,145,180,0.6);font-size:12px}
 /* Overlay */
 .overlay{
   position:fixed;inset:0;z-index:100;
@@ -126,7 +141,15 @@ body{
   transition:color 0.2s;
 }
 .close-btn:active{color:#8B7A9E}
-.result-label{font-size:13px;color:#B8A5C8;letter-spacing:3px;margin-bottom:16px;font-weight:300}
+.result-label{font-size:13px;color:#B8A5C8;letter-spacing:3px;margin-bottom:10px;font-weight:300}
+.result-level{
+  display:inline-block;font-size:14px;font-weight:500;letter-spacing:2px;
+  padding:4px 18px;border-radius:20px;margin-bottom:14px;
+}
+.result-level.xiao{background:#E8F5E9;color:#5B8C6A}
+.result-level.zhong{background:#EDE7F6;color:#7B6B9E}
+.result-level.da{background:#FFF3E0;color:#C49050}
+.result-level.shang{background:#FCE4EC;color:#C9607A}
 .result-word{
   font-size:36px;font-weight:700;
   background:linear-gradient(135deg,#D46AA8,#E8859B);
@@ -177,6 +200,7 @@ body{
 
 <div class="container">
   <div class="title">今日好运抽签</div>
+  <div class="date-display" id="dateDisplay"></div>
   <div class="subtitle">— 点击抽取你的今日好运 —</div>
 
   <div class="jar-wrap" id="jarWrap">
@@ -216,7 +240,9 @@ body{
   </div>
 
   <button class="draw-btn" id="drawBtn">点击抽签</button>
+  <div class="count-text" id="countText">今日剩余抽签机会：3次</div>
   <div class="footer-text">— 每日一签，好运相伴 —</div>
+  <div class="watermark watermark-page">@ 海边流沙</div>
 </div>
 
 <!-- Result overlay -->
@@ -224,6 +250,7 @@ body{
   <div class="result-card">
     <button class="close-btn" id="closeBtn">✕</button>
     <div class="result-label">— 今日好运 —</div>
+    <div class="result-level" id="resultLevel">中吉</div>
     <div class="result-word" id="resultWord">水逆退散</div>
     <div class="result-divider"></div>
     <div class="result-explanation" id="resultExplanation">星象流转，否极泰来。</div>
@@ -231,31 +258,34 @@ body{
       <button class="redraw-btn" id="redrawBtn">重新抽取</button>
       <div class="share-hint">截图保存，分享你的今日好运</div>
     </div>
+    <div class="watermark watermark-overlay">@ 海边流沙</div>
   </div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
 const fortunes = [
-  { word: '水逆退散', explain: '星象流转，否极泰来。今日诸事顺遂，宜放平心态，静待花开。' },
-  { word: '宜收快递', explain: '喜从天降，包裹将至。今日宜查收惊喜，生活总有小确幸在等你。' },
-  { word: '满心欢喜', explain: '心之所向，皆成美好。今日宜保持微笑，你的快乐会感染身边人。' },
-  { word: '才华横溢', explain: '灵感如泉涌，才思挡不住。今日宜创作、表达，让世界看到你的光芒。' },
-  { word: '暴富在即', explain: '财神眷顾，财运亨通。今日宜把握机会，说不定有意外的收获。' },
-  { word: '桃花朵朵', explain: '缘分天定，佳期如梦。今日宜主动出击，良缘就在转角处。' },
-  { word: '好事成双', explain: '福无双至今日至，好运接踵而来。今日宜期待惊喜连连。' },
-  { word: '诸事皆宜', explain: '百无禁忌，万事如意。今日宜大胆行动，无论做什么都会顺利。' },
-  { word: '吃好喝好', explain: '人间烟火气，最抚凡人心。今日宜好好吃饭，美食是最好的治愈。' },
-  { word: '一夜好梦', explain: '星辰伴你入眠，月光为你铺路。今日宜早睡，好梦正在等你。' },
-  { word: '元气满满', explain: '能量满格，状态在线。今日宜乘风破浪，没有什么能难倒你。' },
-  { word: '锦鲤附体', explain: '好运锦鲤与你同在，幸运之神格外眷顾。今日宜尝试运气。' },
-  { word: '笑口常开', explain: '一笑解千愁，再笑没烦恼。今日宜开怀大笑，快乐其实很简单。' },
-  { word: '逢考必过', explain: '文曲星照，笔下生花。今日宜沉着应战，所有题目都不在话下。' },
-  { word: '不期而遇', explain: '最美的相遇总在不经意间。今日宜出门走走，惊喜在下一个转角。' },
-  { word: '得偿所愿', explain: '念念不忘，必有回响。今日宜坚持初心，你的努力终将开花结果。' },
-  { word: '平平安安', explain: '岁月静好，平安是福。今日宜珍惜当下，平淡中也有真味。' },
-  { word: '越变越美', explain: '容颜会老去，但气质永存。今日宜爱自己，自信的你最美。' },
-  { word: '友人相伴', explain: '海内存知己，天涯若比邻。今日宜约好友相聚，欢笑是最好的礼物。' },
-  { word: '随心所欲', explain: '心自由，生活就自由。今日宜 follow your heart，做最真实的自己。' }
+  { word: '水逆退散', level: '中吉', explain: '星象流转，否极泰来。今日诸事顺遂，宜放平心态，静待花开。' },
+  { word: '宜收快递', level: '小吉', explain: '喜从天降，包裹将至。今日宜查收惊喜，生活总有小确幸在等你。' },
+  { word: '满心欢喜', level: '中吉', explain: '心之所向，皆成美好。今日宜保持微笑，你的快乐会感染身边人。' },
+  { word: '才华横溢', level: '大吉', explain: '灵感如泉涌，才思挡不住。今日宜创作、表达，让世界看到你的光芒。' },
+  { word: '暴富在即', level: '大吉', explain: '财神眷顾，财运亨通。今日宜把握机会，说不定有意外的收获。' },
+  { word: '桃花朵朵', level: '中吉', explain: '缘分天定，佳期如梦。今日宜主动出击，良缘就在转角处。' },
+  { word: '好事成双', level: '大吉', explain: '福无双至今日至，好运接踵而来。今日宜期待惊喜连连。' },
+  { word: '诸事皆宜', level: '上上签', explain: '百无禁忌，万事如意。今日宜大胆行动，无论做什么都会顺利。' },
+  { word: '吃好喝好', level: '小吉', explain: '人间烟火气，最抚凡人心。今日宜好好吃饭，美食是最好的治愈。' },
+  { word: '一夜好梦', level: '中吉', explain: '星辰伴你入眠，月光为你铺路。今日宜早睡，好梦正在等你。' },
+  { word: '元气满满', level: '大吉', explain: '能量满格，状态在线。今日宜乘风破浪，没有什么能难倒你。' },
+  { word: '锦鲤附体', level: '上上签', explain: '好运锦鲤与你同在，幸运之神格外眷顾。今日宜尝试运气。' },
+  { word: '笑口常开', level: '中吉', explain: '一笑解千愁，再笑没烦恼。今日宜开怀大笑，快乐其实很简单。' },
+  { word: '逢考必过', level: '大吉', explain: '文曲星照，笔下生花。今日宜沉着应战，所有题目都不在话下。' },
+  { word: '不期而遇', level: '中吉', explain: '最美的相遇总在不经意间。今日宜出门走走，惊喜在下一个转角。' },
+  { word: '得偿所愿', level: '上上签', explain: '念念不忘，必有回响。今日宜坚持初心，你的努力终将开花结果。' },
+  { word: '平平安安', level: '中吉', explain: '岁月静好，平安是福。今日宜珍惜当下，平淡中也有真味。' },
+  { word: '越变越美', level: '小吉', explain: '容颜会老去，但气质永存。今日宜爱自己，自信的你最美。' },
+  { word: '友人相伴', level: '中吉', explain: '海内存知己，天涯若比邻。今日宜约好友相聚，欢笑是最好的礼物。' },
+  { word: '随心所欲', level: '大吉', explain: '心自由，生活就自由。今日宜 follow your heart，做最真实的自己。' }
 ];
 
 const jarWrap = document.getElementById('jarWrap');
@@ -264,8 +294,75 @@ const overlay = document.getElementById('overlay');
 const closeBtn = document.getElementById('closeBtn');
 const redrawBtn = document.getElementById('redrawBtn');
 const resultWord = document.getElementById('resultWord');
+const resultLevel = document.getElementById('resultLevel');
 const resultExplanation = document.getElementById('resultExplanation');
+const dateDisplay = document.getElementById('dateDisplay');
+const countText = document.getElementById('countText');
+const toastEl = document.getElementById('toast');
 let isDrawing = false;
+const MAX_DRAWS = 3;
+let todayDraws = 0;
+
+const levelClassMap = { '小吉': 'xiao', '中吉': 'zhong', '大吉': 'da', '上上签': 'shang' };
+
+let toastTimer = null;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+}
+
+function checkDrawLimit() {
+  const today = new Date().toISOString().slice(0, 10);
+  const savedDate = localStorage.getItem('luckDraw_date');
+  const savedCount = parseInt(localStorage.getItem('luckDraw_count') || '0', 10);
+  if (savedDate === today) {
+    todayDraws = savedCount;
+  } else {
+    todayDraws = 0;
+    localStorage.setItem('luckDraw_date', today);
+    localStorage.setItem('luckDraw_count', '0');
+  }
+}
+
+function updateDrawUI() {
+  const remaining = MAX_DRAWS - todayDraws;
+  if (remaining <= 0) {
+    countText.textContent = '今日已无抽签机会';
+    drawBtn.disabled = true;
+    drawBtn.textContent = '今日好运已满，明天再来吧';
+  } else {
+    countText.textContent = '今日剩余抽签机会：' + remaining + '次';
+    drawBtn.disabled = false;
+    drawBtn.textContent = '点击抽签';
+  }
+}
+
+function consumeDraw() {
+  todayDraws++;
+  localStorage.setItem('luckDraw_count', String(todayDraws));
+  updateDrawUI();
+}
+
+function toChineseNum(n) {
+  const digits = '〇一二三四五六七八九';
+  if (n < 10) return digits[n];
+  if (n === 10) return '十';
+  if (n < 20) return '十' + digits[n % 10];
+  if (n % 10 === 0) return digits[Math.floor(n / 10)] + '十';
+  return digits[Math.floor(n / 10)] + '十' + digits[n % 10];
+}
+
+function formatDate() {
+  const now = new Date();
+  const y = now.getFullYear().toString().split('').map(d => '〇一二三四五六七八九'[+d]).join('');
+  const m = toChineseNum(now.getMonth() + 1);
+  const d = toChineseNum(now.getDate());
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  const w = weekdays[now.getDay()];
+  dateDisplay.textContent = y + '年 · ' + m + '月 · ' + d + '日 · 星期' + w;
+}
 
 function getRandomFortune() {
   return fortunes[Math.floor(Math.random() * fortunes.length)];
@@ -273,6 +370,8 @@ function getRandomFortune() {
 
 function showResult(fortune) {
   resultWord.textContent = fortune.word;
+  resultLevel.textContent = fortune.level;
+  resultLevel.className = 'result-level ' + (levelClassMap[fortune.level] || '');
   resultExplanation.textContent = fortune.explain;
   overlay.classList.add('show');
 }
@@ -283,6 +382,10 @@ function hideResult() {
 
 function handleDraw() {
   if (isDrawing) return;
+  if (todayDraws >= MAX_DRAWS) {
+    showToast('好运不能贪心哦，请明天再来获取新的指引。');
+    return;
+  }
   isDrawing = true;
   drawBtn.disabled = true;
 
@@ -292,16 +395,15 @@ function handleDraw() {
 
   setTimeout(() => {
     jarWrap.classList.remove('shaking');
+    consumeDraw();
     const fortune = getRandomFortune();
     showResult(fortune);
     isDrawing = false;
-    drawBtn.disabled = false;
   }, 800);
 }
 
 function handleRedraw() {
   hideResult();
-  drawBtn.disabled = false;
 }
 
 drawBtn.addEventListener('click', handleDraw);
@@ -310,6 +412,10 @@ closeBtn.addEventListener('click', hideResult);
 overlay.addEventListener('click', function(e) {
   if (e.target === overlay) hideResult();
 });
+
+checkDrawLimit();
+updateDrawUI();
+formatDate();
 </script>
 </body>
 </html>
