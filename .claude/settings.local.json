@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "Bash(git -C \"C:\\\\Users\\\\PC\\\\Desktop\\\\cc_test\" log --oneline -5)"
     ]
   }
 }
